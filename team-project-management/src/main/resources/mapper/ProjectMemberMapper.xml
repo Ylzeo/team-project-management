@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.tpm.mapper.ProjectMemberMapper">
+
+    <select id="selectMembers" resultType="com.example.tpm.vo.TeamMemberVO">
+        SELECT pm.id,
+               pm.user_id     AS userId,
+               u.username,
+               u.real_name    AS realName,
+               pm.member_role AS memberRole,
+               pm.join_time   AS joinTime
+        FROM project_member pm
+        INNER JOIN sys_user u ON u.id = pm.user_id AND u.deleted = 0
+        WHERE pm.project_id = #{projectId}
+        ORDER BY pm.member_role DESC, pm.id ASC
+    </select>
+
+</mapper>

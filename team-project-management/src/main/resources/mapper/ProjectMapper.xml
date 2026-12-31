@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.tpm.mapper.ProjectMapper">
+
+    <!--
+      注意：ProjectVO 是 record，MyBatis 用 resultType 时按 SELECT 列顺序逐位匹配构造参数，
+      列顺序必须与 ProjectVO 的字段声明顺序严格一致：
+      id, teamId, teamName, projectName, description, status, ownerId, ownerName, memberCount, myRole, startDate, endDate, createTime
+    -->
+
+    <sql id="projectColumns">
+        p.id,
+        p.team_id      AS teamId,
+        t.team_name    AS teamName,
+        p.project_name AS projectName,
+        p.description,
+        p.status,
+        p.owner_id     AS ownerId,
+        u.real_name    AS ownerName,
+        (SELECT COUNT(*) FROM project_member pmc
+         INNER JOIN sys_user pmu ON pmu.id = pmc.user_id AND pmu.deleted = 0
+         WHERE pmc.project_id = p.id) AS memberCount,
+        CASE
+            WHEN p.owner_id = #{userId} OR t.owner_id = #{userId} THEN 'MANAGER'
+            ELSE (SELECT pm.member_role FROM project_member pm
+                   WHERE pm.project_id = p.id AND pm.user_id = #{userId})
+        END AS myRole,
+        p.start_date   AS startDate,
+        p.end_date     AS endDate,
+        (SELECT COUNT(*) FROM task tw
+         WHERE tw.project_id = p.id AND tw.deleted = 0 AND tw.status &lt;&gt; 'DONE'
+           AND tw.due_date IS NOT NULL
+           AND TIMESTAMPDIFF(MINUTE, NOW(), tw.due_date) &lt;= #{thresholdHours} * 60) AS warningTaskCount,
+        p.create_time  AS createTime
+    </sql>
+
+    <select id="selectByTeam" resultType="com.example.tpm.vo.ProjectVO">
+        SELECT
+        <include refid="projectColumns"/>
+        FROM project p
+        INNER JOIN team t ON t.id = p.team_id AND t.deleted = 0
+        LEFT JOIN project_member mine ON mine.project_id = p.id AND mine.user_id = #{userId}
+        LEFT JOIN sys_user u ON u.id = p.owner_id AND u.deleted = 0
+        WHERE p.team_id = #{teamId}
+          AND p.deleted = 0
+          AND (mine.user_id IS NOT NULL OR t.owner_id = #{userId})
+        ORDER BY p.create_time DESC, p.id DESC
+    </select>
+
+    <select id="selectByUser" resultType="com.example.tpm.vo.ProjectVO">
+        SELECT
+        <include refid="projectColumns"/>
+        FROM project p
+        INNER JOIN team t ON t.id = p.team_id AND t.deleted = 0
+        LEFT JOIN project_member mine ON mine.project_id = p.id AND mine.user_id = #{userId}
+        LEFT JOIN sys_user u ON u.id = p.owner_id AND u.deleted = 0
+        WHERE p.deleted = 0
+          AND (mine.user_id IS NOT NULL OR t.owner_id = #{userId})
+        ORDER BY p.create_time DESC, p.id DESC
+    </select>
+
+    <select id="selectProjectDetail" resultType="com.example.tpm.vo.ProjectVO">
+        SELECT
+        <include refid="projectColumns"/>
+        FROM project p
+        INNER JOIN team t ON t.id = p.team_id AND t.deleted = 0
+        LEFT JOIN sys_user u ON u.id = p.owner_id AND u.deleted = 0
+        WHERE p.id = #{projectId} AND p.deleted = 0
+    </select>
+
+</mapper>

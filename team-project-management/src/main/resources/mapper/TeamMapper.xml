@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.tpm.mapper.TeamMapper">
+
+    <!--
+      团队列表/详情共用的列：团队基本信息 + 负责人姓名 + 成员数。
+      注意：TeamVO 是 record，MyBatis 按【构造参数顺序】逐列映射，
+      所以下面 SELECT 的列顺序必须与 TeamVO 的字段顺序完全一致：
+      id, teamName, description, ownerId, ownerName, inviteCode, memberCount, myRole, createTime
+      顺序错位会出现 "Unsupported conversion from DATETIME to java.lang.Long" 这类怪错。
+    -->
+    <sql id="teamColumns">
+        t.id                AS id,
+        t.team_name         AS teamName,
+        t.description       AS description,
+        t.owner_id          AS ownerId,
+        u.real_name         AS ownerName,
+        t.invite_code       AS inviteCode,
+        (SELECT COUNT(*) FROM team_member m2
+         INNER JOIN sys_user mu ON mu.id = m2.user_id AND mu.deleted = 0
+         WHERE m2.team_id = t.id) AS memberCount
+    </sql>
+
+    <select id="selectMyTeams" resultType="com.example.tpm.vo.TeamVO">
+        SELECT
+        <include refid="teamColumns"/>,
+        m.member_role AS myRole,
+        t.create_time AS createTime
+        FROM team t
+        INNER JOIN team_member m ON m.team_id = t.id AND m.user_id = #{userId}
+        LEFT JOIN sys_user u ON u.id = t.owner_id AND u.deleted = 0
+        WHERE t.deleted = 0
+        ORDER BY t.create_time DESC, t.id DESC
+    </select>
+
+    <select id="selectTeamDetail" resultType="com.example.tpm.vo.TeamVO">
+        SELECT
+        <include refid="teamColumns"/>,
+        (SELECT m.member_role FROM team_member m
+          WHERE m.team_id = t.id AND m.user_id = #{userId}) AS myRole,
+        t.create_time AS createTime
+        FROM team t
+        LEFT JOIN sys_user u ON u.id = t.owner_id AND u.deleted = 0
+        WHERE t.id = #{teamId} AND t.deleted = 0
+    </select>
+
+</mapper>

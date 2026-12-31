@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.tpm.mapper.TaskMapper">
+
+    <!--
+      注意：TaskVO 是 record，按 SELECT 列顺序逐位匹配构造参数，列顺序必须与
+      id, projectId, projectName, taskName, description, priority, status,
+      assigneeId, assigneeName, creatorId, creatorName, dueDate, completeTime,
+      overdue, dueSoon, createTime 严格一致。
+
+      overdue / dueSoon 的计算口径（论文中的"进度预警"核心逻辑）：
+      - overdue：未完成且截止时间已过；
+      - dueSoon：未完成、未逾期，且剩余时间不超过阈值（tpm.warning-threshold-hours，默认 24 小时）。
+      放在 SQL 里算，保证列表、看板、统计三处口径完全一致。
+    -->
+
+    <sql id="taskColumns">
+        t.id,
+        t.project_id    AS projectId,
+        p.project_name  AS projectName,
+        t.task_name     AS taskName,
+        t.description,
+        t.priority,
+        t.status,
+        t.assignee_id   AS assigneeId,
+        ua.real_name    AS assigneeName,
+        t.creator_id    AS creatorId,
+        uc.real_name    AS creatorName,
+        t.due_date      AS dueDate,
+        t.complete_time AS completeTime,
+        CASE WHEN t.status &lt;&gt; 'DONE' AND t.due_date IS NOT NULL AND t.due_date &lt; NOW()
+             THEN 1 ELSE 0 END AS overdue,
+        CASE WHEN t.status &lt;&gt; 'DONE' AND t.due_date IS NOT NULL AND t.due_date &gt;= NOW()
+                  AND TIMESTAMPDIFF(MINUTE, NOW(), t.due_date) &lt;= #{thresholdHours} * 60
+             THEN 1 ELSE 0 END AS dueSoon,
+        t.create_time   AS createTime
+    </sql>
+
+    <sql id="taskJoins">
+        FROM task t
+        INNER JOIN project p ON p.id = t.project_id AND p.deleted = 0
+        LEFT JOIN sys_user ua ON ua.id = t.assignee_id AND ua.deleted = 0
+        LEFT JOIN sys_user uc ON uc.id = t.creator_id AND uc.deleted = 0
+    </sql>
+
+    <select id="selectTaskList" resultType="com.example.tpm.vo.TaskVO">
+        SELECT
+        <include refid="taskColumns"/>
+        <include refid="taskJoins"/>
+        WHERE t.project_id = #{projectId} AND t.deleted = 0
+        <if test="status != null and status != ''">
+            AND t.status = #{status}
+        </if>
+        <if test="assigneeId != null">
+            AND t.assignee_id = #{assigneeId}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (t.task_name LIKE CONCAT('%', #{keyword}, '%') OR t.description LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY
+            CASE t.priority WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 ELSE 3 END,
+            t.due_date IS NULL, t.due_date ASC, t.id DESC
+    </select>
+
+    <select id="selectMyTasks" resultType="com.example.tpm.vo.TaskVO">
+        SELECT
+        <include refid="taskColumns"/>
+        <include refid="taskJoins"/>
+        INNER JOIN team tmc ON tmc.id = p.team_id AND tmc.deleted = 0
+        INNER JOIN team_member tm ON tm.team_id = p.team_id AND tm.user_id = #{userId}
+        INNER JOIN project_member mine ON mine.project_id = t.project_id AND mine.user_id = #{userId}
+        WHERE t.assignee_id = #{userId} AND t.deleted = 0
+        <if test="status != null and status != ''">
+            AND t.status = #{status}
+        </if>
+        ORDER BY
+            CASE t.status WHEN 'DOING' THEN 1 WHEN 'TODO' THEN 2 ELSE 3 END,
+            CASE t.priority WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 ELSE 3 END,
+            t.due_date IS NULL, t.due_date ASC
+    </select>
+
+    <select id="selectTaskDetail" resultType="com.example.tpm.vo.TaskVO">
+        SELECT
+        <include refid="taskColumns"/>
+        <include refid="taskJoins"/>
+        WHERE t.id = #{taskId} AND t.deleted = 0 AND p.deleted = 0
+    </select>
+
+</mapper>

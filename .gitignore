@@ -1,0 +1,36 @@
+# 前端依赖与构建产物
+node_modules/
+dist/
+dist-check/
+.vite/
+
+# 后端构建产物
+target/
+*.jar
+*.war
+
+# 本机 Maven 缓存与私有配置（可能含凭据）
+.m2/
+.m2repo/
+
+# IDE 与编辑器
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# 本地环境变量、日志与临时文件
+.env
+.env.*
+!.env.example
+*.local
+*.log
+logs/
+*.tmp
+*.bak
+
+# 本机覆盖配置
+application-local.yml
+application-local.yaml
+application-local.properties

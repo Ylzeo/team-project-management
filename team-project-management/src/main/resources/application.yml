@@ -1,0 +1,62 @@
+server:
+  port: 8080
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+  error:
+    throw-exception-if-no-handler-found: true
+  tomcat:
+    uri-encoding: UTF-8
+
+spring:
+  application:
+    name: team-project-management
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/tpm?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: "${TPM_DB_USERNAME:root}"
+    password: "${TPM_DB_PASSWORD:root}"
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 10
+      connection-timeout: 30000
+      idle-timeout: 600000
+
+  web:
+    resources:
+      add-mappings: false
+
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: always
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.example.tpm.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+logging:
+  level:
+    root: info
+    com.example.tpm: debug
+
+tpm:
+  warning-threshold-hours: 24
+
+  jwt:
+    secret: "${TPM_JWT_SECRET:tpm-graduation-project-jwt-secret-key-2026-change-me}"
+    expire-minutes: 120
+    header: Authorization
+    prefix: "Bearer "

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.tpm.mapper.TaskHistoryMapper">
+
+    <select id="selectHistory" resultType="com.example.tpm.vo.TaskHistoryVO">
+        SELECT h.id,
+               h.task_id     AS taskId,
+               h.operator_id AS operatorId,
+               u.real_name   AS operatorName,
+               h.action,
+               h.field_name  AS fieldName,
+               h.old_value   AS oldValue,
+               h.new_value   AS newValue,
+               h.remark,
+               h.create_time AS createTime
+        FROM task_history h
+        INNER JOIN sys_user u ON u.id = h.operator_id
+        WHERE h.task_id = #{taskId}
+        ORDER BY h.create_time ASC, h.id ASC
+    </select>
+
+</mapper>

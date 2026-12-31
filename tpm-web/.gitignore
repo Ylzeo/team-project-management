@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-check/
+.vite/
+*.local
+
+# 编辑器
+.vscode/
+.idea/
+*.iml
+.DS_Store

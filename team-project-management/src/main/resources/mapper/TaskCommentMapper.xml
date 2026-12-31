@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.tpm.mapper.TaskCommentMapper">
+
+    <select id="selectComments" resultType="com.example.tpm.vo.TaskCommentVO">
+        SELECT c.id,
+               c.task_id     AS taskId,
+               c.user_id     AS userId,
+               u.username,
+               u.real_name   AS realName,
+               c.content,
+               c.create_time AS createTime
+        FROM task_comment c
+        INNER JOIN sys_user u ON u.id = c.user_id
+        WHERE c.task_id = #{taskId} AND c.deleted = 0
+        ORDER BY c.create_time ASC, c.id ASC
+    </select>
+
+</mapper>
